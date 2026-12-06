@@ -1,0 +1,22 @@
+name: build-mac
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --target MiniDean_VST3 --config Release -j4
+      - name: Sign and zip
+        run: |
+          VST=$(find build -name MiniDean.vst3 -maxdepth 4 | head -1)
+          codesign --force --deep -s - "$VST"
+          ditto -c -k --keepParent "$VST" MiniDean-mac-vst3.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiniDean-mac-vst3
+          path: MiniDean-mac-vst3.zip
